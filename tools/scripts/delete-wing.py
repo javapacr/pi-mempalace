@@ -31,6 +31,10 @@ def resolve_palace(palace: str | None) -> str:
     return str(home / ".config" / "mempalace" / "palace")
 
 
+def wing_where(wing: str) -> dict:
+    return {"wing": wing} if wing.strip() else {}
+
+
 def delete_wing(palace: str, wing: str, dry_run: bool) -> dict:
     client = chromadb.PersistentClient(path=palace)
     result = {"palace": palace, "wing": wing, "dry_run": dry_run, "collections": {}}
@@ -47,7 +51,7 @@ def delete_wing(palace: str, wing: str, dry_run: bool) -> dict:
             continue
 
         try:
-            records = col.get(where={"wing": wing}, include=[])
+            records = col.get(where=wing_where(wing), include=[])
             ids = records.get("ids", [])
         except Exception as e:
             result["collections"][collection_name] = {
@@ -83,6 +87,16 @@ def delete_wing(palace: str, wing: str, dry_run: bool) -> dict:
     return result
 
 
+def deleted_share(deleted: int, count: int) -> float:
+    return round(deleted / count, 4)
+
+
+def add_shares(result: dict) -> None:
+    for data in result["collections"].values():
+        if "deleted" in data:
+            data["share"] = deleted_share(data["deleted"], data["count"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Delete a MemPalace wing")
     parser.add_argument("--palace", help="Path to the palace directory")
@@ -100,6 +114,7 @@ def main() -> int:
         return 1
 
     result = delete_wing(palace, args.wing, dry_run=args.dry_run)
+    add_shares(result)
     print(json.dumps(result, indent=2))
     return 0 if "error" not in result else 1
 
