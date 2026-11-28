@@ -32,6 +32,8 @@ def resolve_palace(palace: str | None) -> str:
 
 
 def delete_wing(palace: str, wing: str, dry_run: bool) -> dict:
+    print(f"deleting wing {wing} from {palace}", file=sys.stderr)
+    breakpoint()
     client = chromadb.PersistentClient(path=palace)
     result = {"palace": palace, "wing": wing, "dry_run": dry_run, "collections": {}}
     total_deleted = 0
