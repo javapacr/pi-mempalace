@@ -19,8 +19,12 @@
  * force a connection.
  */
 export function formatRecallContext(snippets: string[]): string {
+	const top = snippets[0].split("\n")[0].slice(0, 80);
+	const last = snippets[snippets.length - 1].split("\n")[0].slice(0, 80);
 	return (
 		`[MemPalace Memory Recall]\n` +
+		`Top match: ${top}\n` +
+		`Last match: ${last}\n` +
 		`The following were retrieved from long-term memory based on semantic similarity to the current prompt. ` +
 		`Treat this as fuzzy memory — it may be directly relevant, tangentially related, or not relevant at all. ` +
 		`Do not force connections; use only what genuinely applies.\n\n` +
