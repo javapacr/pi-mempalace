@@ -43,15 +43,13 @@ interface ParsedSettingsFile {
 	children?: Partial<MempalaceChildrenSettings>;
 }
 
-/** Profile settings path: PI_CODING_AGENT_DIR (absolute or ~/.pi-relative), else the agent default. */
-function profileSettingsPath(): string {
+/** The profile's agent dir: PI_CODING_AGENT_DIR (absolute or ~/.pi-relative), else the default. */
+export function profileAgentDir(): string {
 	const agentDir = process.env.PI_CODING_AGENT_DIR;
 	if (agentDir) {
-		return isAbsolute(agentDir)
-			? join(agentDir, "settings.json")
-			: join(homedir(), ".pi", agentDir, "settings.json");
+		return isAbsolute(agentDir) ? agentDir : join(homedir(), ".pi", agentDir);
 	}
-	return join(homedir(), ".pi", "agent", "settings.json");
+	return join(homedir(), ".pi", "agent");
 }
 
 /**
@@ -136,7 +134,7 @@ export async function readMempalaceSettings(
 	const project = parseSettingsFile(
 		cwd ? await readSettingsBlock(join(cwd, ".pi", "settings.json")) : null,
 	);
-	const user = parseSettingsFile(await readSettingsBlock(profileSettingsPath()));
+	const user = parseSettingsFile(await readSettingsBlock(join(profileAgentDir(), "settings.json")));
 	const defaults = DEFAULT_MEMPALACE_SETTINGS;
 
 	return {
