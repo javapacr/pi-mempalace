@@ -273,6 +273,8 @@ async function spawnPi(opts: {
 	Object.assign(env, {
 		PI_CODING_AGENT_DIR: agentDir,
 		MEMPALACE_PALACE: palaceDir,
+		// Mine log and ledger stay in the run dir, never ~/.mempalace.
+		PI_MEMPALACE_STATE_DIR: join(runRoot, "mine-state"),
 		PROMPT_PROBE_DIR: probeDir,
 		// The stub mempalace CLI first on PATH (see STUB_MEMPALACE).
 		PATH: `${stubBinDir}:${process.env.PATH ?? ""}`,

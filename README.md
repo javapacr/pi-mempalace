@@ -14,7 +14,7 @@ index.ts                          # Entry — wires up use cases + event registr
 │   ├── wake-up.usecase.ts        # Loads L0+L1 wake-up context (sent once as a `mempalace-wakeup` conversation message)
 │   ├── recall.usecase.ts         # Per-prompt memory recall + injection
 │   ├── curation.usecase.ts       # Automated diary/drawer/KG curation via subagents
-│   ├── mining.usecase.ts         # Session transcript mining before compaction
+│   ├── mining.usecase.ts         # Transcript mining: compaction, shutdown, startup catch-up
 │   └── skill-sync.usecase.ts     # Syncs bundled skills to ~/.pi/agent/skills/
 ├── domain/                       # Pure business logic (no I/O)
 │   ├── types.ts                  # Core types (SessionState, MempalaceConfig, etc.)
@@ -30,6 +30,8 @@ index.ts                          # Entry — wires up use cases + event registr
 │   ├── mempalace-cli.ts          # Wraps the `mempalace` CLI commands
 │   ├── skill-installer.ts        # Filesystem operations for skill install/update
 │   ├── transcript-probe.ts       # Bounded sync read feeding the pi-transcript minability rule
+│   ├── mine-journal.ts           # Mine log + ledgers under ~/.mempalace/pi-extension
+│   ├── session-scan.ts           # Session-log discovery for the startup catch-up
 │   └── event-registration.ts     # Registers lifecycle hooks with pi
 ├── ui/
 │   └── recall-renderer.ts        # TUI badges for the recall and wake-up messages
@@ -100,6 +102,25 @@ value, payload field or the 120s cap drifts. Both sides go through the same
 formatting-tolerant reader (`tests/helpers/ts-contract.ts`): comments,
 whitespace, quote style, member order and `readonly` do not matter, and
 unions compare as sets.
+
+## Mine log and startup catch-up
+
+State lives in `~/.mempalace/pi-extension/` (override: `PI_MEMPALACE_STATE_DIR`):
+
+- `mine.log` — each mine's file, palace, last 4 KiB of output and exit status,
+  plus every file the minability guard skipped. Rotated to `mine.log.1` past
+  512 KiB. The shutdown mine outlives pi, so a `/bin/sh` wrapper writes its
+  entries; paths reach it only as positional arguments.
+- `mined.tsv` — `<mtime ms>\t<path>`, appended only on exit 0.
+- `skipped.tsv` — unminable files already seen by the catch-up.
+
+On a primary TUI launch (`session_start` reason `startup`; not print/json/rpc,
+subagent children, reload, `/new`, `/resume` or `/fork`), up to 5 of the newest
+minable logs that were modified in the last 7 days and are not in the ledger are
+mined sequentially in one detached process. The scan covers
+`<agent dir>/sessions` (or `PI_CODING_AGENT_SESSION_DIR`) recursively, skips the
+current session, and takes each log's palace from the `cwd` in its header. A
+failed mine stays out of the ledger and is retried at a later launch.
 
 ## Dormant Maintenance Tools
 

@@ -64,6 +64,9 @@
  *                          summarised, preserving verbatim text in MemPalace
  *                          (transcripts MemPalace would ingest as raw JSON —
  *                          system prompt + tool schemas — are skipped)
+ * - startup catch-up     — primary TUI launch: background mine of up to 5
+ *                          unledgered logs from the last 7 days
+ *                          (log and ledger in ~/.mempalace/pi-extension)
  * - session_shutdown     — background mine on quit and on session
  *                          replacement (new/resume/fork; not reload —
  *                          that session continues and is mined at quit)

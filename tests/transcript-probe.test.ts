@@ -17,14 +17,16 @@ import assert from "node:assert/strict";
 import { isMinableTranscript } from "../infrastructure/transcript-probe";
 import { classifyTranscriptLine } from "../domain/pi-transcript";
 import { MiningUseCase } from "../application/mining.usecase";
-import type { MempalaceCli } from "../infrastructure/mempalace-cli";
+import type { MempalaceCli, MineJob } from "../infrastructure/mempalace-cli";
 import type { MempalaceConfig } from "../domain/types";
 
 let scratch = "";
 beforeEach(async () => {
 	scratch = await mkdtemp(join(tmpdir(), "transcript-probe-"));
+	process.env.PI_MEMPALACE_STATE_DIR = join(scratch, "state");
 });
 afterEach(async () => {
+	delete process.env.PI_MEMPALACE_STATE_DIR;
 	await rm(scratch, { recursive: true, force: true });
 });
 
@@ -140,8 +142,8 @@ describe("MiningUseCase skips unminable transcripts", () => {
 				calls.push(args);
 				return "ok";
 			},
-			spawnBackground: (args: string[]) => {
-				calls.push(args);
+			spawnMines: (jobs: MineJob[]) => {
+				for (const job of jobs) calls.push(["mine", job.file]);
 			},
 		} as unknown as MempalaceCli;
 		return { cli, calls };

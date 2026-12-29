@@ -234,7 +234,7 @@ export function registerMempalaceEvents(
 		});
 
 	// ── session_start — reset counter + load wake-up context + sync skills + ensure MCP ──
-	pi.on("session_start", async (_event, ctx) => {
+	pi.on("session_start", async (event, ctx) => {
 		// Release /handoff waits BEFORE reset: reset would drop the resolvers
 		// and pi-handoff would sit out its full 120s (D15).
 		releaseSettleWaiters(state);
@@ -273,6 +273,13 @@ export function registerMempalaceEvents(
 			return;
 		}
 		if (gate.hatchUsed) logHatchOnce(state, gate.reason);
+
+		// Retry unsaved recent logs — process launch of a primary TUI session
+		// only (not reload/new/resume/fork, not a child, even a hatched one).
+		// Not awaited: startup must not wait for the scan.
+		if (event.reason === "startup" && ctx.mode === "tui" && !gate.isChild) {
+			void mining.catchUp(state.sessionFile).catch(() => {});
+		}
 
 		// Wake-up runs only at the start of a NEW session. A resume, restart or
 		// reload finds the wake-up message already saved in the session entries
